@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ inputs.rate }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
