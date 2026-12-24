@@ -16,11 +16,15 @@ updates:
   - package-ecosystem: docker
     directories: [/, /k8s/overlays/kind, /load]
     schedule: { interval: monthly }
+    # A new major needs a data migration, and must exist on RDS first
+    ignore: [{ dependency-name: postgres, update-types: ["version-update:semver-major"] }]
     groups:
       all: { patterns: ["*"] }
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: monthly }
+    # A new major needs a data migration, and must exist on RDS first
+    ignore: [{ dependency-name: postgres, update-types: ["version-update:semver-major"] }]
     groups:
       all: { patterns: ["*"] }
   - package-ecosystem: terraform
