@@ -1,0 +1,77 @@
+# The defaults of DB_* and OAUTH_* are the local ones from compose.yaml. Every other environment sets them
+spring:
+  application:
+    name: payment-authorizer
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5434/authorizer}
+    username: ${DB_USER:authorizer}
+    password: ${DB_PASSWORD:authorizer}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      # Every wait has an end: for a connection, for a lock, for a statement. Then the caller gets a 503 and retries
+      connection-timeout: 2000
+      validation-timeout: 1000
+      # The last one is for a replica that vanishes halfway: without it, its locks would outlive it by hours
+      connection-init-sql: SET lock_timeout = '3s'; SET statement_timeout = '5s'; SET idle_in_transaction_session_timeout = '5s'
+      data-source-properties:
+        # Seconds. A database host that vanishes in a failover never answers, so its own timeouts cannot help
+        connectTimeout: 2
+        socketTimeout: 10
+  flyway:
+    # With a user of its own Flyway opens its own connections, so a migration is not cut by the 5 s of the pool
+    user: ${spring.datasource.username}
+    password: ${spring.datasource.password}
+    init-sqls: SET lock_timeout = '10s'
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OAUTH_ISSUER:http://localhost:8089/default}
+          jwk-set-uri: ${OAUTH_JWKS_URI:http://localhost:8089/default/jwks}
+          principal-claim-name: client_id
+  jackson:
+    mapper:
+      allow-coercion-of-scalars: false # "100" is not an amount
+    deserialization:
+      accept-float-as-int: false # neither is 100.0
+      fail-on-unknown-properties: true
+    read:
+      strict-duplicate-detection: true # {"amount":1,"amount":1000} has no right answer
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+server:
+  port: 8080
+  shutdown: graceful
+
+management:
+  # Its own port, so metrics and probes never go through the public listener
+  server:
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      probes:
+        # Neither looks at the database. All replicas share it, so its failure would remove every one of them from the
+        # Service at once, and callers would get refused connections instead of "try again"
+        enabled: true
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+logging:
+  structured:
+    format:
+      console: ecs
+
+authorizer:
+  hold-duration: ${AUTHORIZER_HOLD_DURATION:7d}
+  expiry-interval: ${AUTHORIZER_EXPIRY_INTERVAL:5s}
+  idempotency-retention: 24h
