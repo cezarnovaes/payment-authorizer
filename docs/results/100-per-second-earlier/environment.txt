@@ -1,0 +1,26 @@
+date:        2026-12-24T22:10Z
+commit:      9b3f68bf5f1f769b50370491da079c1cab3547fe
+command:     rate=100 warmup=20 duration=240 kill_every=20 accounts=200 hot=5 max_vus=300 k6=500m/512Mi
+
+nodes:
+TYPE     ZONE     CPU   MEMORY       ARCH    KUBELET
+<none>   <none>   4     16366600Ki   amd64   v1.35.8
+
+app:
+3 replicas, authorizer:local
+{"limits":{"cpu":"2","memory":"512Mi"},"requests":{"cpu":"100m","memory":"512Mi"}}
+
+database:
+PostgreSQL 18.7 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+default_transaction_isolation = read committed
+fsync = on
+max_connections = 100
+shared_buffers = 128MB
+synchronous_commit = on
+0 authorizations before the run
+
+app pods at the end:
+POD                           RESTARTS   STARTED
+authorizer-5449f4db67-bxnlr   0          2026-12-24T22:15:09Z
+authorizer-5449f4db67-kr6z7   0          2026-12-24T22:14:48Z
+authorizer-5449f4db67-rngql   0          2026-12-24T22:14:07Z

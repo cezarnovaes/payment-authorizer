@@ -1,6 +1,6 @@
-date:        2026-12-24T22:10Z
-commit:      9b3f68bf5f1f769b50370491da079c1cab3547fe
-command:     rate=100 warmup=20 duration=240 kill_every=20 accounts=200 hot=5 max_vus=300 k6=500m/512Mi
+date:        2026-12-24T22:50Z
+commit:      b33c48e2e4fe48e4f070f3623548d049f4df0156
+command:     rate=100 warmup=20 duration=240 kill_every=20 accounts=200 hot=5 max_vus=300 k6=500m/2Gi
 
 nodes:
 TYPE     ZONE     CPU   MEMORY       ARCH    KUBELET
@@ -21,6 +21,6 @@ synchronous_commit = on
 
 app pods at the end:
 POD                           RESTARTS   STARTED
-authorizer-5449f4db67-bxnlr   0          2026-12-24T22:15:09Z
-authorizer-5449f4db67-kr6z7   0          2026-12-24T22:14:48Z
-authorizer-5449f4db67-rngql   0          2026-12-24T22:14:07Z
+authorizer-5449f4db67-6hnqr   0          2026-12-24T22:54:28Z
+authorizer-5449f4db67-7w9ml   0          2026-12-24T22:54:48Z
+authorizer-5449f4db67-g876g   0          2026-12-24T22:52:25Z

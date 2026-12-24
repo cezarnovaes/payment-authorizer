@@ -7,7 +7,7 @@
 The service that answers "is there money for this?" It holds an amount on an account, then captures, voids, refunds or
 expires that hold. It is built around one question: **does every cent still add up when servers die in the middle of a payment?**
 
-> **59,008 operations at 100 authorizations per second, while 12 servers were killed with SIGKILL: every operation got its answer, and not one cent was off.**
+> **59,009 operations at 100 authorizations per second, while 12 servers were killed with SIGKILL: every operation got its answer, and not one cent was off.**
 
 **Java 25 · Spring Boot 4 · PostgreSQL 18 · OAuth2 · Kubernetes · Terraform for AWS (EKS, RDS, Cognito) · k6**
 
@@ -84,21 +84,22 @@ A replica was killed every 20 seconds. Latency is what the client waited for an 
 
 | | 100 per second | 200 per second, overloaded |
 |---|---|---|
-| Operations confirmed | 59,008 of 59,008 | 76,867 of 76,867 |
+| Operations confirmed | 59,009 of 59,009 | 76,867 of 76,867 |
 | **Audit errors** | **0** | **0** |
 | Servers killed | 12 | 12 |
-| Attempts cut off by a kill or a timeout | 102 | 1,884 |
-| Answers lost, then recovered by a retry | 1 | 23 |
+| Attempts cut off by a kill or a timeout | 49 | 1,884 |
+| Answers lost, then recovered by a retry | 0 | 23 |
 | Authorizations decided per second, declines included | 100 | 129 |
-| Latency p50 / p95 / p99 | 5 ms / 51 ms / 628 ms | 839 ms / 4.0 s / 7.0 s |
+| Latency p50 / p95 / p99 | 2.5 ms / 11 ms / 49 ms | 839 ms / 4.0 s / 7.0 s |
 | Payments that could not start on time | 0 | 18,036 |
 | Verdict | [passed](docs/results/100-per-second) | [failed](docs/results/200-per-second): too slow, but the money is right |
 
 The second run is here on purpose: past its limit the service gets slow, and still does not lose money.
-At 100 per second the slow 1% probably comes from replacement servers starting on CPUs that everything else is using; I did not measure that separately.
+Times vary with the machine GitHub gives. [An earlier run](docs/results/100-per-second-earlier) at 100 per second also passed, but its p50 was 5 ms and its p99 was 628 ms.
 At 40 per second, the rate CI uses on every push, p99 was between 17 and 109 ms in three runs.
 
 To repeat it, fork the repository and run `gh workflow run ci.yml -f rate=100 -f duration=240`.
+Add `-f trace=yes` to also save when each operation started and ended.
 
 ## Tests
 

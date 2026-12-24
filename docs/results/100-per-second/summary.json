@@ -1,5 +1,5 @@
 {
-  "run": "ci-20261224221052",
+  "run": "ci-20261224225035",
   "settings": {
     "rate": 100,
     "warmupSeconds": 20,
@@ -12,58 +12,58 @@
   },
   "throughputPerSecond": {
     "authorizations": 100,
-    "operations": 226.5,
-    "requests": 227
+    "operations": 226.1,
+    "requests": 226.4
   },
   "latencyMs": {
     "authorizeFirstAttempt": {
       "count": 24000,
-      "p50": 5.34,
-      "p95": 47.88,
-      "p99": 557.55,
-      "p99.9": 2073.43,
-      "max": 2961.79
+      "p50": 2.48,
+      "p95": 11.14,
+      "p99": 42.48,
+      "p99.9": 307.24,
+      "max": 1072.53
     },
     "authorizeOperation": {
       "count": 24000,
-      "p50": 5.47,
-      "p95": 50.58,
-      "p99": 628.38,
-      "p99.9": 2133.1,
-      "max": 4035.69
+      "p50": 2.54,
+      "p95": 11.45,
+      "p99": 48.78,
+      "p99.9": 328.71,
+      "max": 1072.63
     },
     "otherFirstAttempt": {
-      "count": 30348,
-      "p50": 4.95,
-      "p95": 40.23,
-      "p99": 163.57,
-      "p99.9": 981,
-      "max": 2394.17
+      "count": 30275,
+      "p50": 1.96,
+      "p95": 10.43,
+      "p99": 28.82,
+      "p99.9": 163.29,
+      "max": 319.75
     },
     "otherOperation": {
-      "count": 30348,
-      "p50": 5.03,
-      "p95": 40.33,
-      "p99": 163.66,
-      "p99.9": 981.07,
-      "max": 3264.03
+      "count": 30275,
+      "p50": 2.01,
+      "p95": 10.51,
+      "p99": 28.9,
+      "p99.9": 163.35,
+      "max": 319.81
     }
   },
   "dropped_iterations": 0,
   "never_confirmed": 0,
-  "operations_started": 59008,
-  "operations_confirmed": 59008,
+  "operations_started": 59009,
+  "operations_confirmed": 59009,
   "operations_given_up": 0,
   "operations_refused": 0,
   "operations_wrong": 0,
-  "operations_retried": 118,
-  "retries": 142,
-  "retries_network": 102,
-  "retries_503": 40,
-  "replays": 1,
-  "approved": 23657,
-  "declined": 2344,
-  "voided": 4771,
-  "captured_cents": 70443941,
-  "refunded_cents": 11580951
+  "operations_retried": 34,
+  "retries": 49,
+  "retries_network": 49,
+  "retries_503": 0,
+  "replays": 0,
+  "approved": 23623,
+  "declined": 2378,
+  "voided": 4840,
+  "captured_cents": 71031817,
+  "refunded_cents": 11784319
 }

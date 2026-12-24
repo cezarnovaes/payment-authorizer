@@ -1,14 +1,14 @@
-22:11:03 load started: 100 payments/s for 260 s, the first 20 s not measured
-22:11:23 killed authorizer-5449f4db67-qqt95 at 20 s: SIGKILL, exit code 137
-22:11:44 killed authorizer-5449f4db67-2mpkq at 41 s: SIGKILL, exit code 137
-22:12:04 killed authorizer-5449f4db67-856kq at 61 s: SIGKILL, exit code 137
-22:12:25 killed authorizer-5449f4db67-jzhjv at 82 s: SIGKILL, exit code 137
-22:12:45 killed authorizer-5449f4db67-rjffb at 102 s: SIGKILL, exit code 137
-22:13:06 killed authorizer-5449f4db67-6h9vq at 123 s: SIGKILL, exit code 137
-22:13:26 killed authorizer-5449f4db67-jxvqz at 143 s: SIGKILL, exit code 137
-22:13:47 killed authorizer-5449f4db67-qrlws at 164 s: SIGKILL, exit code 137
-22:14:07 killed authorizer-5449f4db67-t4pv7 at 184 s: SIGKILL, exit code 137
-22:14:28 killed authorizer-5449f4db67-ztkfb at 205 s: SIGKILL, exit code 137
-22:14:48 killed authorizer-5449f4db67-qddzx at 225 s: SIGKILL, exit code 137
-22:15:09 killed authorizer-5449f4db67-kvcwz at 246 s: SIGKILL, exit code 137
-22:15:26 load ended
+22:50:44 load started: 100 payments/s for 260 s, the first 20 s not measured
+22:51:04 killed authorizer-5449f4db67-6hnhv at 20 s (22:51:04.175): SIGKILL, exit code 137
+22:51:24 killed authorizer-5449f4db67-prprv at 40 s (22:51:24.515): SIGKILL, exit code 137
+22:51:45 killed authorizer-5449f4db67-zvxts at 61 s (22:51:44.892): SIGKILL, exit code 137
+22:52:05 killed authorizer-5449f4db67-bv6pw at 81 s (22:52:05.275): SIGKILL, exit code 137
+22:52:25 killed authorizer-5449f4db67-6jlkd at 101 s (22:52:25.587): SIGKILL, exit code 137
+22:52:46 killed authorizer-5449f4db67-24rp9 at 122 s (22:52:46.139): SIGKILL, exit code 137
+22:53:06 killed authorizer-5449f4db67-8qrcs at 142 s (22:53:06.493): SIGKILL, exit code 137
+22:53:27 killed authorizer-5449f4db67-l4j2v at 163 s (22:53:26.848): SIGKILL, exit code 137
+22:53:47 killed authorizer-5449f4db67-cmzgm at 183 s (22:53:47.268): SIGKILL, exit code 137
+22:54:07 killed authorizer-5449f4db67-g2zbb at 203 s (22:54:07.640): SIGKILL, exit code 137
+22:54:28 killed authorizer-5449f4db67-pqp9v at 224 s (22:54:28.105): SIGKILL, exit code 137
+22:54:48 killed authorizer-5449f4db67-njvn9 at 244 s (22:54:48.315): SIGKILL, exit code 137
+22:55:06 load ended

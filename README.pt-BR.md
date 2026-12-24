@@ -7,7 +7,7 @@
 O serviço que responde "tem saldo para isto?". Ele reserva um valor na conta e depois captura, cancela, estorna ou expira essa reserva.
 Foi construído em torno de uma pergunta: **cada centavo ainda fecha quando servidores morrem no meio de um pagamento?**
 
-> **59.008 operações a 100 autorizações por segundo, com 12 servidores mortos por SIGKILL no meio: toda operação teve resposta e nenhum centavo saiu do lugar.**
+> **59.009 operações a 100 autorizações por segundo, com 12 servidores mortos por SIGKILL no meio: toda operação teve resposta e nenhum centavo saiu do lugar.**
 
 **Java 25 · Spring Boot 4 · PostgreSQL 18 · OAuth2 · Kubernetes · Terraform para AWS (EKS, RDS, Cognito) · k6**
 
@@ -57,17 +57,18 @@ Uma réplica morria a cada 20 segundos. A latência é o que o cliente esperou p
 
 | | 100 por segundo | 200 por segundo, sobrecarregado |
 |---|---|---|
-| Operações confirmadas | 59.008 de 59.008 | 76.867 de 76.867 |
+| Operações confirmadas | 59.009 de 59.009 | 76.867 de 76.867 |
 | **Erros na auditoria** | **0** | **0** |
 | Servidores mortos | 12 | 12 |
-| Tentativas cortadas por queda ou tempo esgotado | 102 | 1.884 |
-| Respostas perdidas e recuperadas ao repetir | 1 | 23 |
+| Tentativas cortadas por queda ou tempo esgotado | 49 | 1.884 |
+| Respostas perdidas e recuperadas ao repetir | 0 | 23 |
 | Autorizações decididas por segundo, com as recusadas | 100 | 129 |
-| Latência p50 / p95 / p99 | 5 ms / 51 ms / 628 ms | 839 ms / 4,0 s / 7,0 s |
+| Latência p50 / p95 / p99 | 2,5 ms / 11 ms / 49 ms | 839 ms / 4,0 s / 7,0 s |
 | Pagamentos que não começaram na hora | 0 | 18.036 |
 | Veredito | [passou](docs/results/100-per-second) | [reprovou](docs/results/200-per-second): lento demais, mas com o dinheiro certo |
 
 A segunda rodada está aqui de propósito: acima do limite, o serviço fica lento, mas não perde dinheiro.
+Os tempos variam com a máquina que o GitHub fornece. [Uma rodada anterior](docs/results/100-per-second-earlier) a 100 por segundo também passou, mas com p50 de 5 ms e p99 de 628 ms.
 
 ## O que ele não faz
 
