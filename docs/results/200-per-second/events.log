@@ -1,0 +1,14 @@
+22:20:45 load started: 200 payments/s for 260 s, the first 20 s not measured
+22:21:06 killed authorizer-5449f4db67-6hb5g at 21 s: SIGKILL, exit code 137
+22:21:26 killed authorizer-5449f4db67-5x574 at 41 s: SIGKILL, exit code 137
+22:21:47 killed authorizer-5449f4db67-l5mxv at 62 s: SIGKILL, exit code 137
+22:22:08 killed authorizer-5449f4db67-rbfrk at 83 s: SIGKILL, exit code 137
+22:22:29 killed authorizer-5449f4db67-lnn5v at 104 s: SIGKILL, exit code 137
+22:22:50 killed authorizer-5449f4db67-jdjdr at 125 s: SIGKILL, exit code 137
+22:23:10 killed authorizer-5449f4db67-jrtkx at 145 s: SIGKILL, exit code 137
+22:23:31 killed authorizer-5449f4db67-p6wb2 at 166 s: SIGKILL, exit code 137
+22:23:52 killed authorizer-5449f4db67-2zv99 at 187 s: SIGKILL, exit code 137
+22:24:13 killed authorizer-5449f4db67-zdng5 at 208 s: SIGKILL, exit code 137
+22:24:34 killed authorizer-5449f4db67-m87pn at 229 s: SIGKILL, exit code 137
+22:24:54 killed authorizer-5449f4db67-qldg8 at 249 s: SIGKILL, exit code 137
+22:25:11 load ended

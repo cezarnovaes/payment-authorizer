@@ -1,0 +1,3 @@
+authorizations decided per second, approved or declined: 129.4
+pods killed: 12, interrupted attempts: 1884, lost answers recovered: 23, 503 answers retried: 7027
+FAILED: 18036 payments never started: raise --max-vus or lower --rate

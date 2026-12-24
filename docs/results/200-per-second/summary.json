@@ -1,0 +1,69 @@
+{
+  "run": "ci-20261224222035",
+  "settings": {
+    "rate": 200,
+    "warmupSeconds": 20,
+    "measuredSeconds": 240,
+    "maxVus": 300,
+    "accounts": 200,
+    "hotAccounts": 5,
+    "timeoutSeconds": 5,
+    "deadlineSeconds": 180
+  },
+  "throughputPerSecond": {
+    "authorizations": 129.4,
+    "operations": 292.2,
+    "requests": 327.2
+  },
+  "latencyMs": {
+    "authorizeFirstAttempt": {
+      "count": 31067,
+      "p50": 831.66,
+      "p95": 2045.96,
+      "p99": 2306.47,
+      "p99.9": 3271.37,
+      "max": 4027.05
+    },
+    "authorizeOperation": {
+      "count": 31067,
+      "p50": 838.93,
+      "p95": 4035.68,
+      "p99": 6950.32,
+      "p99.9": 10757.98,
+      "max": 19349.67
+    },
+    "otherFirstAttempt": {
+      "count": 39055,
+      "p50": 686.45,
+      "p95": 2025.6,
+      "p99": 2169.64,
+      "p99.9": 3186.6,
+      "max": 4229.31
+    },
+    "otherOperation": {
+      "count": 39055,
+      "p50": 693.57,
+      "p95": 3790.81,
+      "p99": 6331.93,
+      "p99.9": 10629.72,
+      "max": 22985.29
+    }
+  },
+  "dropped_iterations": 18036,
+  "never_confirmed": 0,
+  "operations_started": 76867,
+  "operations_confirmed": 76867,
+  "operations_given_up": 0,
+  "operations_refused": 0,
+  "operations_wrong": 0,
+  "operations_retried": 6719,
+  "retries": 8911,
+  "retries_network": 1884,
+  "retries_503": 7027,
+  "replays": 23,
+  "approved": 30722,
+  "declined": 3243,
+  "voided": 6120,
+  "captured_cents": 92331077,
+  "refunded_cents": 15228053
+}

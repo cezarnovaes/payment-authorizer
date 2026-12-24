@@ -1,0 +1,13 @@
+ok              0  accounts whose balance is not the sum of their ledger
+ok              0  accounts whose held amount is not the sum of their ledger
+ok              0  accounts whose held amount is not the sum of their open authorizations
+ok              0  authorizations that do not match their ledger entries
+ok              0  ledger entries on another account than their authorization
+ok              0  references authorized more than once by the same merchant
+ok              0  accounts below zero or holding more than they have
+ok              0  authorizations with a negative amount or more than was authorized
+ok              0  approvals told to clients minus approvals stored
+ok              0  declines told to clients minus declines stored
+ok              0  voids told to clients minus voids stored
+ok              0  cents captured told to clients minus cents stored
+ok              0  cents refunded told to clients minus cents stored
