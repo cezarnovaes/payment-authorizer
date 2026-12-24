@@ -1,0 +1,15 @@
+target/
+.idea/
+.vscode/
+*.iml
+.env
+*.pem
+*.key
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!example.tfvars
+kubeconfig*
+/tmp/
