@@ -48,8 +48,9 @@ class DatabaseGuardsTest extends IntegrationTest {
         // One of the application's own connections takes the lock and is never heard of again
         try (var vanished = pool.getConnection()) {
             vanished.setAutoCommit(false);
-            try (var statement = vanished.createStatement()) {
-                statement.executeUpdate("UPDATE accounts SET held = 1000 WHERE id = '" + account + "'");
+            try (var statement = vanished.prepareStatement("UPDATE accounts SET held = 1000 WHERE id = ?")) {
+                statement.setObject(1, UUID.fromString(account));
+                statement.executeUpdate();
             }
 
             shop().postRetrying("/v1/authorizations", Api.newKey(), Api.authorizationBody(account, 700))

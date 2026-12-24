@@ -40,14 +40,17 @@ class ExpiryTest extends IntegrationTest {
                         POSTGRES.getPassword());
                 var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             other.setAutoCommit(false);
-            var sql = other.createStatement();
-            sql.execute("SELECT 1 FROM authorizations WHERE id = '" + id + "' FOR UPDATE");
+            var lock = other.prepareStatement("SELECT 1 FROM authorizations WHERE id = ? FOR UPDATE");
+            lock.setObject(1, UUID.fromString(id));
+            lock.execute();
             var capture = executor.submit(() -> shop().capture(id, 100));
             await().atMost(Duration.ofSeconds(2)).until(() -> db
                     .sql("SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'")
                     .query(Long.class).single() > 0);
             // The deadline passes while the request, which started before it, is still waiting
-            sql.execute("UPDATE authorizations SET expires_at = clock_timestamp() WHERE id = '" + id + "'");
+            var expire = other.prepareStatement("UPDATE authorizations SET expires_at = clock_timestamp() WHERE id = ?");
+            expire.setObject(1, UUID.fromString(id));
+            expire.execute();
             other.commit();
 
             capture.get().expectError(409, "authorization_expired");
