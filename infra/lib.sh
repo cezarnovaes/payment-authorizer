@@ -42,6 +42,8 @@ identify() {
     [ "$(recorded account_id)" = "$account" ] || die "this environment was created in another account. Use its credentials"
     AWS_REGION=$(recorded region)
   fi
+  # Some accounts refuse every region but their own, so the profile's region comes before any default
+  AWS_REGION=${AWS_REGION:-$(aws configure get region | tr -d '\r' || true)}
   export AWS_REGION=${AWS_REGION:-us-east-1}
   printf 'Account: %s\nCaller:  %s\nRegion:  %s\n' "$account" "$caller" "$AWS_REGION"
 }

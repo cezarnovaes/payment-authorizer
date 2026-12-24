@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Creates the environment and deploys the application. Safe to run again after a failure.
-# Usage: AWS_PROFILE=... [AWS_REGION=us-east-1] infra/up.sh [--yes]
+# Usage: AWS_PROFILE=... [AWS_REGION=...] infra/up.sh [--yes]
 set -euo pipefail
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
@@ -21,7 +21,7 @@ cat <<TEXT
 Image:   $commit
 Access:  the Kubernetes API accepts only $my_ip
 
-Cost: about \$1.50 per hour with the default sizes in us-east-1 (see infra/README.md),
+Cost: about \$1.50 per hour with the default sizes in us-east-1 or us-east-2 (see infra/README.md),
 billed until infra/down.sh finishes.
 TEXT
 

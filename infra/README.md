@@ -24,13 +24,13 @@ infra/up.sh                       # shows account, region and cost, then asks
 infra/down.sh                     # destroys, then checks that nothing billable is left
 ```
 
-Both accept `--yes` and can be run again after a failure. Set `AWS_REGION` for a region other than us-east-1. To change sizes, copy `example.tfvars` to `terraform.tfvars`. If your address changes, run `up.sh` again.
+Both accept `--yes` and can be run again after a failure. The region is `AWS_REGION`, or else the one in your profile. To change sizes, copy `example.tfvars` to `terraform.tfvars`. If your address changes, run `up.sh` again.
 
 `up.sh` writes `infra/kubeconfig` and leaves `~/.kube` alone. `down.sh` exits with an error and a list if anything is still billed.
 
 ## Cost
 
-us-east-1, on demand, from the AWS price list on 2026-12-24.
+us-east-1, on demand, from the AWS price list on 2026-12-24. In us-east-2 the database and the nodes cost the same.
 
 | Item | USD per hour |
 |---|---|
