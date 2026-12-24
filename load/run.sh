@@ -12,13 +12,13 @@
 #   --accounts N     accounts with normal traffic (200)
 #   --hot-accounts N accounts that share 20% of the payments (5)
 #   --max-vus N      most payments in progress at once (300). An outage of S seconds needs about rate x S
-#   --k6-cpu Q, --k6-memory Q   resources of the load generator (500m, 512Mi)
+#   --k6-cpu Q, --k6-memory Q   resources of the load generator (500m, 2Gi)
 # Needs bash and kubectl. The app must be deployed, with the secrets authorizer-db and load-oauth.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1 # Git Bash would rewrite arguments that look like paths
 
-CONTEXT='' name='' rate=50 warmup=20 duration=60 kill_every=20 accounts=200 hot=5 vus=300 cpu=500m memory=512Mi
+CONTEXT='' name='' rate=50 warmup=20 duration=60 kill_every=20 accounts=200 hot=5 vus=300 cpu=500m memory=2Gi
 at_seconds=() at_commands=()
 while [ $# -gt 0 ]; do
   case $1 in
@@ -150,7 +150,11 @@ sed -n '/^SUMMARY BEGIN$/,/^SUMMARY END$/{/^SUMMARY/d;p}' "$results/k6.log" >"$r
 # Without the summary, what is left is the errors. The usual run has none, so no file
 grep -E 'GIVEN UP|REFUSED|WRONG|abort' "$results/k6.log" | head -1000 >"$results/errors.log" || rm "$results/errors.log"
 rm "$results/k6.log"
-[ -s "$results/summary.json" ] || { echo 'The load test left no summary' >&2; exit 1; }
+[ -s "$results/summary.json" ] || {
+  why=$(k get pods -l app=load -o jsonpath='{.items[*].status.containerStatuses[0].state.terminated.reason}' || true)
+  echo "The load generator left no summary. It ended with: ${why:-unknown} (OOMKilled means it needs more --k6-memory)" >&2
+  exit 1
+}
 
 k rollout status deployment/authorizer --timeout=600s
 {
