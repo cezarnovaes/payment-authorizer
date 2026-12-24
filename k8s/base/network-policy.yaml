@@ -1,0 +1,18 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: authorizer
+spec:
+  podSelector:
+    matchLabels: { app: authorizer }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    # Only from this namespace, only the API. Probes come from the node, which a policy does not block
+    - from: [{ podSelector: {} }]
+      ports: [{ port: 8080, protocol: TCP }]
+  egress:
+    # DNS has no selector because EKS Auto Mode answers it on the node, not from a pod
+    - ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    - ports: [{ port: 5432, protocol: TCP }]
+    # Public keys of the token issuer
+    - ports: [{ port: 443, protocol: TCP }]

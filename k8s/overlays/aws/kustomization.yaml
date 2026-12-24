@@ -1,0 +1,21 @@
+# EKS Auto Mode with RDS and Cognito. infra/up.sh creates what is not here: the image, the secrets authorizer-db,
+# authorizer-oauth and load-oauth, and the ConfigMap rds-ca.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - enable-network-policy.yaml
+patches:
+  - path: deployment.yaml
+  # Auto Mode packs pods into as few nodes as it can. This forces two nodes, so losing one is never losing all
+  - target: { kind: Deployment, name: authorizer }
+    patch: |
+      - op: test
+        path: /spec/template/spec/topologySpreadConstraints/0/topologyKey
+        value: kubernetes.io/hostname
+      - op: replace
+        path: /spec/template/spec/topologySpreadConstraints/0/whenUnsatisfiable
+        value: DoNotSchedule
+      - op: add
+        path: /spec/template/spec/topologySpreadConstraints/0/minDomains
+        value: 2

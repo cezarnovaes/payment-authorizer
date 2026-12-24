@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: authorizer
+  labels:
+    # The API server refuses any pod here that is root, privileged or without seccomp
+    pod-security.kubernetes.io/enforce: restricted

@@ -1,0 +1,48 @@
+# Applied by run.sh, which fills in __CPU__ and __MEMORY__. The settings come from the ConfigMap load-settings.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: load
+  namespace: authorizer
+spec:
+  backoffLimit: 0 # a second try would hide a failure of the first
+  template:
+    metadata:
+      labels: { app: load }
+      annotations:
+        karpenter.sh/do-not-disrupt: "true" # EKS Auto Mode must not move the client in the middle of a run
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 12345
+        seccompProfile: { type: RuntimeDefault }
+      # BEGIN several nodes: the client must not take CPU from the service, nor die with a node of the service
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels: { app: authorizer }
+      # END several nodes
+      containers:
+        - name: k6
+          image: grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276
+          args: [run, --quiet, --no-usage-report, /scripts/load.js]
+          envFrom:
+            - secretRef: { name: load-oauth }
+            - configMapRef: { name: load-settings }
+          resources:
+            requests: { cpu: __CPU__, memory: __MEMORY__ }
+            limits: { memory: __MEMORY__ }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: scripts, mountPath: /scripts }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: scripts, configMap: { name: load-script } }
+        - { name: tmp, emptyDir: {} }

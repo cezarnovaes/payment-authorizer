@@ -1,0 +1,48 @@
+# The whole system on one laptop node: the app, PostgreSQL and a fake token issuer.
+# Every password here is a throwaway that exists only inside this cluster.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - postgres.yaml
+  - oauth.yaml
+images:
+  - name: authorizer
+    newTag: local
+patches:
+  - path: small.yaml
+  - target: { kind: NetworkPolicy, name: authorizer }
+    patch: |
+      - op: add
+        path: /spec/egress/-
+        value:
+          to: [{ podSelector: { matchLabels: { app: oauth } } }]
+          ports: [{ port: 8080, protocol: TCP }]
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: oauth
+    namespace: authorizer
+    # Same content as local/oauth.json: kustomize does not read files above this directory, and CI compares the two
+    files: [oauth.json]
+secretGenerator:
+  - name: authorizer-db
+    namespace: authorizer
+    literals:
+      - DB_URL=jdbc:postgresql://postgres:5432/authorizer
+      - DB_USER=authorizer
+      - DB_PASSWORD=throwaway
+  - name: authorizer-oauth
+    namespace: authorizer
+    literals:
+      # Fixed by oauth.json; compared with the token, never called
+      - OAUTH_ISSUER=http://localhost:8089/default
+      - OAUTH_JWKS_URI=http://oauth:8080/default/jwks
+  - name: load-oauth
+    namespace: authorizer
+    literals:
+      - TOKEN_URL=http://oauth:8080/default/token
+      - ISSUER_CLIENT_ID=issuer
+      - ISSUER_CLIENT_SECRET=throwaway
+      - MERCHANT_CLIENT_ID=merchant
+      - MERCHANT_CLIENT_SECRET=throwaway
