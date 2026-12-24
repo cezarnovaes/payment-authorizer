@@ -1,5 +1,5 @@
 # Images by digest: a tag can point to a different image tomorrow
-FROM eclipse-temurin:25-jdk@sha256:52caa0722fa695e3a66e032aaae9d3aac46662fdb8b63dfa81456050226eed75 AS build
+FROM eclipse-temurin:25-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677 AS build
 WORKDIR /src
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
