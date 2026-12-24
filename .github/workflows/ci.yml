@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # a longer load run, by hand
+    inputs:
+      rate:
+        description: Payments started per second
+        default: "40"
+      duration:
+        description: Seconds measured (at most 1200)
+        default: "70"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      # Testcontainers starts a real PostgreSQL on the runner's Docker
+      - run: ./mvnw -B verify
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: test-reports
+          path: |
+            target/surefire-reports
+            target/failsafe-reports
+            target/site/jacoco
+
+  lint:
+    name: Check infrastructure, manifests and scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+      - name: Terraform
+        working-directory: infra
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -lockfile=readonly
+          terraform validate
+      - name: Kubernetes manifests
+        run: |
+          for overlay in kind aws; do
+            echo "$overlay"
+            kubectl kustomize "k8s/overlays/$overlay" | docker run --rm -i ghcr.io/yannh/kubeconform:v0.8.0@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e -strict -summary
+          done
+      - name: The token issuer is configured the same in Compose and in kind
+        run: diff local/oauth.json k8s/overlays/kind/oauth.json
+      - name: Shell scripts
+        run: git ls-files -z '*.sh' | xargs -0 shellcheck -x -P SCRIPTDIR
+
+  cluster:
+    name: Kill pods under load, then audit every balance
+    needs: [test, lint]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --tag authorizer:local .
+      # Known holes that already have a fix fail the build. Trivy by digest: its 0.69.4 to 0.69.6 images were replaced
+      # by malicious ones in March 2026
+      - name: Scan the image for known vulnerabilities
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
+            image --quiet --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 authorizer:local
+      # kind and kubectl come with the runner; the Kubernetes version is the one pinned here
+      - name: Create a cluster and deploy
+        run: |
+          kind create cluster --name authorizer --image kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0
+          kind load docker-image authorizer:local --name authorizer
+          kubectl apply -k k8s/overlays/kind
+          kubectl --namespace authorizer rollout status deployment/postgres --timeout=180s
+          kubectl --namespace authorizer rollout status deployment/oauth --timeout=180s
+          kubectl --namespace authorizer rollout status deployment/authorizer --timeout=300s
+      - name: Load it while killing pods, and audit the money
+        env:
+          RATE: ${{ inputs.rate || '40' }}
+          DURATION: ${{ inputs.duration || '70' }}
+        run: load/run.sh --context kind-authorizer --name ci --rate "$RATE" --warmup 20 --duration "$DURATION" --kill-every 20
+      - name: Damage the database and expect the audit to notice
+        run: load/negative-check.sh load/results/ci kind-authorizer
+      - if: failure()
+        run: |
+          kubectl --namespace authorizer get pods -o wide
+          kubectl --namespace authorizer describe pods -l app=authorizer | tail -60
+          kubectl --namespace authorizer logs -l app=authorizer --tail=100 --prefix
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: load-results
+          path: load/results/ci
