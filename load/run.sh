@@ -6,7 +6,8 @@
 #   --rate N         payments started per second (50)
 #   --warmup S       seconds at full rate before measuring (20)
 #   --duration S     seconds measured (60)
-#   --kill-every S   force-delete a random app pod every S seconds, 0 for never (20)
+#   --kill-every S   kill a random ready app pod every S seconds, 0 for never (20). In kind with SIGKILL; elsewhere by
+#                    force-deleting it, which still gives it up to 3 s to finish its requests
 #   --at S COMMAND   also run COMMAND S seconds after the load starts; may be repeated. For a database failover, say
 #   --accounts N     accounts with normal traffic (200)
 #   --hot-accounts N accounts that share 20% of the payments (5)
@@ -100,21 +101,32 @@ until [[ $(k logs job/load --request-timeout=5s 2>/dev/null) == *'LOAD STARTED'*
   [ $((waited = ${waited:-0} + 1)) -lt 600 ] || { k describe pod -l app=load; echo 'The load test did not start' >&2; exit 1; }
   sleep 1
 done
+# kill_pod POD NODE CONTAINER. "kubectl delete --force" is gentler than it sounds: the kubelet still sends SIGTERM and
+# waits 2 s, enough for the app to finish what it is doing. So in kind the process gets SIGKILL from the node first.
+kill_pod() {
+  local how='force-deleted, with up to 3 s to finish' code
+  if [[ $CONTEXT == kind-* ]]; then
+    docker exec "$2" crictl stop --timeout 0 "$3" >/dev/null || return
+    code=$(docker exec "$2" crictl inspect --output go-template --template '{{.status.exitCode}}' "$3") || return
+    [ "$code" = 137 ] || { log "$1 ended with exit code $code instead of 137"; return 1; }
+    how='SIGKILL, exit code 137'
+  fi
+  # A new pod starts at once; the same one would wait longer after each crash
+  k delete pod "$1" --grace-period=0 --force --wait=false >/dev/null 2>&1 || return
+  log "killed $1 at $((SECONDS - start)) s: $how"
+}
+
 start=$SECONDS
 log "load started: $rate payments/s for $((warmup + duration)) s, the first $warmup s not measured"
 
 if [ "$kill_every" -gt 0 ]; then
   while sleep "$kill_every" && [ $((SECONDS - start)) -lt $((warmup + duration)) ]; do
-    names=$(k get pods -l app=authorizer --field-selector=status.phase=Running -o name --request-timeout=5s) || { log 'could not list the pods'; continue; }
-    [ -n "$names" ] || { log 'nothing to kill: no app pod is running'; continue; }
-    mapfile -t pods <<<"$names"
-    victim=${pods[RANDOM % ${#pods[@]}]}
-    ready=$(k get deployment authorizer -o jsonpath='{.status.readyReplicas}' || true)
-    if k delete "$victim" --grace-period=0 --force --wait=false >/dev/null 2>&1; then
-      log "killed $victim at $((SECONDS - start)) s, with ${ready:-0} ready before it"
-    else
-      log "could not kill $victim"
-    fi
+    pods=$(k get pods -l app=authorizer --request-timeout=5s -o jsonpath='{range .items[*]}{.status.containerStatuses[0].ready} {.metadata.name} {.spec.nodeName} {.status.containerStatuses[0].containerID}{"\n"}{end}') ||
+      { log 'could not list the pods'; continue; }
+    mapfile -t ready < <(grep '^true ' <<<"$pods" || true)
+    [ ${#ready[@]} -gt 0 ] || { log 'nothing to kill: no app pod is ready'; continue; }
+    read -r _ pod node container <<<"${ready[RANDOM % ${#ready[@]}]}"
+    kill_pod "$pod" "$node" "${container#*://}" || log "could not kill $pod"
   done &
   workers+=($!)
 fi
@@ -158,10 +170,14 @@ problems=()
 [ "$(value operations_wrong)" = 0 ] || problems+=("$(value operations_wrong) answers with wrong numbers")
 [ "$(value approved)" -gt 0 ] || problems+=('nothing was approved, so nothing was tested')
 [ "$kill_every" = 0 ] || [ "$kills" -gt 0 ] || problems+=('no pod was killed')
-! grep -q 'COMMAND FAILED' "$events" || problems+=('an --at command failed')
+# A connection that broke, or an answer that was lost and asked for again
+[ "$kill_every" = 0 ] || [ $(($(value retries_network) + $(value replays))) -gt 0 ] || problems+=('the kills interrupted no request, so nothing was proven')
+# A payment that never started would have been a slow one: without it, the latencies look better than they were
+[ "$(value dropped_iterations)" = 0 ] || problems+=("$(value dropped_iterations) payments never started: raise --max-vus or lower --rate")
+[ "$(grep -c ' command done$' "$events" || true)" = ${#at_seconds[@]} ] || problems+=('an --at command failed or did not finish')
 {
-  sed -n '/"authorizations"/s/ *"authorizations": \([0-9.]*\),/authorizations per second: \1/p' "$results/summary.json"
-  echo "pods killed: $kills, retries: $(value retries), replays: $(value replays), dropped payments: $(value dropped_iterations)"
+  sed -n '/"authorizations"/s/ *"authorizations": \([0-9.]*\),/authorizations decided per second, approved or declined: \1/p' "$results/summary.json"
+  echo "pods killed: $kills, interrupted attempts: $(value retries_network), lost answers recovered: $(value replays), 503 answers retried: $(value retries_503)"
   if [ ${#problems[@]} = 0 ]; then echo 'PASSED'; else printf 'FAILED: %s\n' "${problems[@]}"; fi
 } | tee "$results/verdict.txt"
 [ ${#problems[@]} = 0 ]

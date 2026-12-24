@@ -27,7 +27,7 @@ export const options = {
       rate: RATE,
       timeUnit: '1s',
       duration: `${WARMUP + DURATION}s`,
-      preAllocatedVUs: Math.min(MAX_VUS, Math.max(20, RATE)),
+      preAllocatedVUs: MAX_VUS, // k6 drops the payment while it creates a user, just when the service is slow
       maxVUs: MAX_VUS,
       // A payment is up to three operations, and each one deserves its whole deadline
       gracefulStop: `${3 * (DEADLINE + TIMEOUT)}s`,
