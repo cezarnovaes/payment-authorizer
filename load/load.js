@@ -16,6 +16,7 @@ const MAX_VUS = number('MAX_VUS', 300);
 const ACCOUNTS = number('ACCOUNTS', 200);
 const HOT_ACCOUNTS = number('HOT_ACCOUNTS', 5); // they take 20% of the payments, so they fight for the same rows
 const TIMEOUT = number('TIMEOUT', 5); // seconds before one attempt is given up
+const TRACE = __ENV.TRACE === 'yes'; // also record when each operation started and ended
 const DEADLINE = number('DEADLINE', 180); // seconds before an operation is given up: longer than an RDS failover
 
 if (WARMUP + DURATION > 3000) throw new Error('Tokens last one hour and are not renewed: keep WARMUP + DURATION under 3000 s');
@@ -100,6 +101,7 @@ function send(path, body, key, bearer, onAttempt) {
 // A logical operation. Returns the answer's body when it is confirmed and right, null otherwise.
 function operate(kind, path, body, key, bearer, status, isRight) {
   const start = now();
+  const startedAt = Date.now();
   let attempts = 0;
   count.operations_started.add(1);
   const answer = send(path, body, key, bearer, (attempt, elapsed) => {
@@ -120,6 +122,7 @@ function operate(kind, path, body, key, bearer, status, isRight) {
     return null;
   }
   const end = now();
+  if (TRACE) trace.push(`${path.split('/').pop()},${startedAt},${Date.now()},${attempts},${answer.headers['Idempotency-Replayed'] ? 1 : 0}`);
   // Started in the window: a slow one counts even if it ends outside, or the worst cases would vanish
   if (measuring(start)) latency[kind].operation.add(end - start);
   if (measuring(end)) {
@@ -155,9 +158,18 @@ export function setup() {
   return { merchant, accounts, loadStart: now() };
 }
 
+// One line per payment, because the container's log is cut at 10 MB: what, start, end, attempts, 1 if replayed
+let trace = [];
+
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 export default function (data) {
+  trace = [];
+  pay(data);
+  if (trace.length > 0) console.log(`TRACE ${trace.join(' ')}`);
+}
+
+function pay(data) {
   loadStart = data.loadStart;
   const id = `${RUN}-${exec.scenario.iterationInTest}`;
   const dice = Math.random();

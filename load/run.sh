@@ -8,6 +8,7 @@
 #   --duration S     seconds measured (60)
 #   --kill-every S   kill a random ready app pod every S seconds, 0 for never (20). In kind with SIGKILL; elsewhere by
 #                    force-deleting it, which still gives it up to 3 s to finish its requests
+#   --trace yes      also save operations.csv.gz: when each operation started and ended. For up to about 40,000 payments
 #   --at S COMMAND   also run COMMAND S seconds after the load starts; may be repeated. For a database failover, say
 #   --accounts N     accounts with normal traffic (200)
 #   --hot-accounts N accounts that share 20% of the payments (5)
@@ -18,7 +19,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1 # Git Bash would rewrite arguments that look like paths
 
-CONTEXT='' name='' rate=50 warmup=20 duration=60 kill_every=20 accounts=200 hot=5 vus=300 cpu=500m memory=2Gi
+CONTEXT='' name='' rate=50 warmup=20 duration=60 kill_every=20 accounts=200 hot=5 vus=300 cpu=500m memory=2Gi trace=no
 at_seconds=() at_commands=()
 while [ $# -gt 0 ]; do
   case $1 in
@@ -31,6 +32,7 @@ while [ $# -gt 0 ]; do
     --accounts) accounts=$2 ;;
     --hot-accounts) hot=$2 ;;
     --max-vus) vus=$2 ;;
+    --trace) trace=$2 ;;
     --k6-cpu) cpu=$2 ;;
     --k6-memory) memory=$2 ;;
     --at) at_seconds+=("$2") at_commands+=("$3"); shift ;;
@@ -78,7 +80,7 @@ SQL
 k delete job/load configmap/load-script configmap/load-settings --ignore-not-found >/dev/null
 k create configmap load-script --from-file=load.js=load/load.js >/dev/null
 k create configmap load-settings --from-literal=RUN="$run" --from-literal=RATE="$rate" --from-literal=WARMUP="$warmup" \
-  --from-literal=DURATION="$duration" --from-literal=ACCOUNTS="$accounts" --from-literal=HOT_ACCOUNTS="$hot" --from-literal=MAX_VUS="$vus" >/dev/null
+  --from-literal=DURATION="$duration" --from-literal=ACCOUNTS="$accounts" --from-literal=HOT_ACCOUNTS="$hot" --from-literal=MAX_VUS="$vus" --from-literal=TRACE="$trace" >/dev/null
 # With one node there is nowhere else to put the client, so the rule that separates it goes away
 one_node=$([ "$(k get nodes --no-headers | wc -l)" -gt 1 ] || echo '/BEGIN several nodes/,/END several nodes/d')
 sed -e "s/__CPU__/$cpu/; s/__MEMORY__/$memory/" -e "$one_node" load/k6-job.yaml | k apply -f - >/dev/null
@@ -104,7 +106,8 @@ done
 # kill_pod POD NODE CONTAINER. "kubectl delete --force" is gentler than it sounds: the kubelet still sends SIGTERM and
 # waits 2 s, enough for the app to finish what it is doing. So in kind the process gets SIGKILL from the node first.
 kill_pod() {
-  local how='force-deleted, with up to 3 s to finish' code
+  local how='force-deleted, with up to 3 s to finish' code at
+  at=$(date -u +%H:%M:%S.%3N)
   if [[ $CONTEXT == kind-* ]]; then
     docker exec "$2" crictl stop --timeout 0 "$3" >/dev/null || return
     code=$(docker exec "$2" crictl inspect --output go-template --template '{{.status.exitCode}}' "$3") || return
@@ -113,7 +116,7 @@ kill_pod() {
   fi
   # A new pod starts at once; the same one would wait longer after each crash
   k delete pod "$1" --grace-period=0 --force --wait=false >/dev/null 2>&1 || return
-  log "killed $1 at $((SECONDS - start)) s: $how"
+  log "killed $1 at $((SECONDS - start)) s ($at): $how"
 }
 
 start=$SECONDS
@@ -149,6 +152,10 @@ k logs job/load --tail=-1 >"$results/k6.log"
 sed -n '/^SUMMARY BEGIN$/,/^SUMMARY END$/{/^SUMMARY/d;p}' "$results/k6.log" >"$results/summary.json"
 # Without the summary, what is left is the errors. The usual run has none, so no file
 grep -E 'GIVEN UP|REFUSED|WRONG|abort' "$results/k6.log" | head -1000 >"$results/errors.log" || rm "$results/errors.log"
+if [ "$trace" = yes ]; then
+  { echo operation,start_ms,end_ms,attempts,replayed; sed -n 's/.*msg="TRACE \([^"]*\)".*/\1/p' "$results/k6.log" | tr ' ' '\n' | sort -t, -k2,2n; } |
+    gzip -9 >"$results/operations.csv.gz"
+fi
 rm "$results/k6.log"
 [ -s "$results/summary.json" ] || {
   why=$(k get pods -l app=load -o jsonpath='{.items[*].status.containerStatuses[0].state.terminated.reason}' || true)

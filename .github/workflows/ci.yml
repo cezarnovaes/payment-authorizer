@@ -12,6 +12,9 @@ on:
       duration:
         description: Seconds measured (at most 1200)
         default: "70"
+      trace:
+        description: Save when each operation started and ended (yes or no)
+        default: "no"
 
 permissions:
   contents: read
@@ -101,7 +104,8 @@ jobs:
         env:
           RATE: ${{ inputs.rate || '40' }}
           DURATION: ${{ inputs.duration || '70' }}
-        run: load/run.sh --context kind-authorizer --name ci --rate "$RATE" --warmup 20 --duration "$DURATION" --kill-every 20
+          TRACE: ${{ inputs.trace || 'no' }}
+        run: load/run.sh --context kind-authorizer --name ci --rate "$RATE" --warmup 20 --duration "$DURATION" --kill-every 20 --trace "$TRACE"
       - name: Damage the database and expect the audit to notice
         run: load/negative-check.sh load/results/ci kind-authorizer
       - if: failure()
